@@ -15,25 +15,29 @@ warnings.filterwarnings('ignore')   # Отключение предупрежд�
 plt.style.use('default')
 
 # 1. Загрузка и подготовка данных
-# Если нет Excel файла, используем встроенные данные, надо починить, не работает почему-то
-# pip вручную через терминал пришлось
 try:
-    file_path = 'dataset.xlsx'
-    df = pd.read_excel(file_path, sheet_name='Датасет')
+    file_path = 'dataset2.xlsx'
+    df = pd.read_excel(file_path, sheet_name='Лист1')
     print("Данные загружены из Excel файла")
-    # Извлекаем временной ряд (значения y)
-    ts_values = df.iloc[2, 1:13].values.astype(float)       #Вот в этой строчке что-то поменять надо
+    # Извлекаем временной ряд (значения y), теперь первая строка с данными ('y'), столбцы 1–20 (20 кварталов)
+    ts_values = df.iloc[2, 1:21].values.astype(float)  # Исправлено: срез до 21-го столбца (индекс 20 не включается)
 
 except Exception as e:
     print(f"Ошибка загрузки из Excel: {e}")
     print("Используем встроенные данные...")
-    # Встроенные данные на основе датасета
-    ts_values = np.array([100.7, 106.3, 98.6, 99.8, 104.3, 99.5, 106.2, 106.4, 105.6, 106.4, 105.1, 103.8])
+    # Встроенные данные за 2020–2024 (20 значений)
+    ts_values = np.array([
+        89.4, 92.8, 106.4, 112.4,   # 2020
+        89.7, 103.4, 102.6, 113.3,  # 2021
+        100.7, 106.3, 98.6, 99.8,   # 2022
+        104.3, 99.5, 106.2, 106.4,  # 2023
+        105.6, 106.4, 105.1, 103.8  # 2024
+    ])
 
 # Создаем DataFrame с временным рядом
 quarters = []
-for i in range(12):
-    year = 2022 + i // 4
+for i in range(20):  # ← Теперь 20 кварталов
+    year = 2020 + i // 4
     quarter = (i % 4) + 1
     quarters.append(f'{year}-Q{quarter}')
 
@@ -42,13 +46,13 @@ time_series = pd.DataFrame({
     'value': ts_values
 })
 
-print("\nВременной ряд (Индекс промышленного производства 2022-2024):")
+print("\nВременной ряд (Индекс промышленного производства 2020-2024):")
 print(time_series)
 
 # 2. Визуализация исходного временного ряда
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(14, 6))
 plt.plot(time_series['quarter'], time_series['value'], marker='o', label='Исходный ряд', color='blue', linewidth=2)
-plt.title('Индекс промышленного производства (2022-2024)', fontsize=14)
+plt.title('Индекс промышленного производства (2020–2024)', fontsize=14)
 plt.xlabel('Квартал')
 plt.ylabel('Индекс промышленного производства')
 plt.legend()
@@ -78,10 +82,10 @@ fitted_model = model.fit()
 print("Параметры обученной модели Хольта-Уинтерса:")
 print(f"α (smoothing_level): {fitted_model.params['smoothing_level']:.10f}")
 print(f"β (smoothing_trend): {fitted_model.params['smoothing_trend']:.10f}")
-print(f"γ (smoothing_seasonal): {fitted_model.params['smoothing_seasonal']:.40f}")    # Короче очень маленькое, отдельно потом в экселе просчитать наверное
+print(f"γ (smoothing_seasonal): {fitted_model.params['smoothing_seasonal']:.40f}")
 print(f"Сезонный период: {seasonal_periods}")
 
-# 4. Прогнозирование на 2 года вперед (8 кварталов) - ЗАДАТЬ ВОПРОС
+# 4. Прогнозирование на 2 года вперед (8 кварталов)
 forecast_steps = 8  # 2 года × 4 квартала = 8 периодов
 forecast = fitted_model.forecast(steps=forecast_steps)
 
